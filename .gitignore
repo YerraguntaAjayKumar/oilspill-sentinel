@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Datasets / raw data
+data/raw/
+data/processed/
+
+# Large generated outputs
+results/
+*.zip
+
+# Python / notebook temporary files
+.ipynb_checkpoints/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
