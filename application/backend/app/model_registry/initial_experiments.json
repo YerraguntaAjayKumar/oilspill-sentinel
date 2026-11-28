@@ -1,0 +1,53 @@
+[
+  {
+    "experiment_id": "exp_deep_sar_unet_sentinel1",
+    "name": "Deep-SAR U-Net Sentinel-1 Validation",
+    "model_type": "segmentation",
+    "model_architecture": "UNet (BatchNorm, 1-ch VV)",
+    "dataset_description": "Sentinel-1 subset of Deep-SAR: 4,193 patches (3,354 train, 839 val), 256x256 VV single-channel",
+    "metrics": {
+      "dice": 0.8387,
+      "iou": 0.7223,
+      "precision": 0.8093,
+      "recall": 0.8704,
+      "threshold": 0.60
+    },
+    "created_date": "2026-11-01",
+    "notes": "Validation on Deep-SAR validation split. Note: performance on independent external web imagery showed false positives due to preprocessing mismatch.",
+    "source": "reported"
+  },
+  {
+    "experiment_id": "exp_rf_grouped_cv",
+    "name": "Oil vs Look-Alike Random Forest 5-Fold Grouped CV",
+    "model_type": "classification",
+    "model_architecture": "RandomForestClassifier (400 estimators, balanced)",
+    "dataset_description": "202 feature records: 40 oil candidate regions, 162 look-alike regions. Grouped by image ID.",
+    "metrics": {
+      "roc_auc": 0.9917,
+      "precision": 0.8605,
+      "recall": 0.9250,
+      "f1": 0.8916,
+      "threshold": 0.50
+    },
+    "created_date": "2026-11-05",
+    "notes": "5-fold StratifiedGroupKFold on rf_training_data_v2.csv. 12 geometric and contrast features.",
+    "source": "reported"
+  },
+  {
+    "experiment_id": "exp_unet_baseline",
+    "name": "U-Net Baseline vs Weighted Comparison",
+    "model_type": "segmentation",
+    "model_architecture": "UNet (Standard vs Weighted)",
+    "dataset_description": "Deep-SAR Sentinel-1 VV patches (256x256)",
+    "metrics": {
+      "dice": 0.7980,
+      "iou": 0.6710,
+      "precision": 0.7740,
+      "recall": 0.8320,
+      "threshold": 0.55
+    },
+    "created_date": "2026-10-25",
+    "notes": "Evaluated impact of masked BCE+Dice loss weighting on extreme background imbalance.",
+    "source": "reported"
+  }
+]

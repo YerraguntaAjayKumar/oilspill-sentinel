@@ -1,0 +1,116 @@
+[
+  {
+    "model_id": "deep_sar_unet_v1",
+    "name": "Deep-SAR U-Net Sentinel-1",
+    "model_type": "segmentation",
+    "version": "1.0.0",
+    "architecture": "UNet (BatchNorm, 1-ch VV)",
+    "checkpoint_filename": "unet_deep_sar_sentinel_best.pth",
+    "preprocessing_profile_id": "deep_sar_png_v1",
+    "input_requirements": {
+      "channels": 1,
+      "format": "PNG/TIFF",
+      "polarization": "VV"
+    },
+    "output_format": "binary_mask",
+    "metrics": {
+      "dice": 0.8387,
+      "iou": 0.7223,
+      "precision": 0.8093,
+      "recall": 0.8704,
+      "threshold": 0.60
+    },
+    "registration_date": "2026-11-01",
+    "is_active": true,
+    "notes": "Original Deep-SAR U-Net trained on Sentinel-1 VV patches (256x256). Reported validation Dice: 0.8387."
+  },
+  {
+    "model_id": "rf_oil_lookalike_v1",
+    "name": "Oil vs Look-alike Random Forest",
+    "model_type": "classification",
+    "version": "1.0.0",
+    "architecture": "RandomForestClassifier (400 trees, balanced)",
+    "checkpoint_filename": "oil_spill_random_forest.joblib",
+    "preprocessing_profile_id": "geometric_features_v1",
+    "input_requirements": {
+      "features": 12,
+      "type": "geometric_shape_contrast"
+    },
+    "output_format": "probability_label",
+    "metrics": {
+      "roc_auc": 0.9917,
+      "precision": 0.8605,
+      "recall": 0.9250,
+      "f1_score": 0.8916
+    },
+    "registration_date": "2026-11-05",
+    "is_active": true,
+    "notes": "Second-stage classifier trained on 202 extracted feature records using 5-fold StratifiedGroupKFold."
+  },
+  {
+    "model_id": "unet_baseline_v1",
+    "name": "U-Net Baseline",
+    "model_type": "segmentation",
+    "version": "1.0.0",
+    "architecture": "UNet (Standard Conv)",
+    "checkpoint_filename": "unet_baseline_best.pth",
+    "preprocessing_profile_id": "deep_sar_png_v1",
+    "input_requirements": {
+      "channels": 1,
+      "format": "PNG"
+    },
+    "output_format": "binary_mask",
+    "metrics": {
+      "dice": 0.7650,
+      "iou": 0.6320,
+      "threshold": 0.50
+    },
+    "registration_date": "2026-10-15",
+    "is_active": false,
+    "notes": "Initial baseline experiment without feature re-weighting."
+  },
+  {
+    "model_id": "unet_weighted_v1",
+    "name": "U-Net Weighted Loss",
+    "model_type": "segmentation",
+    "version": "1.0.0",
+    "architecture": "UNet (Weighted BCE+Dice)",
+    "checkpoint_filename": "unet_weighted_best.pth",
+    "preprocessing_profile_id": "deep_sar_png_v1",
+    "input_requirements": {
+      "channels": 1,
+      "format": "PNG"
+    },
+    "output_format": "binary_mask",
+    "metrics": {
+      "dice": 0.7980,
+      "iou": 0.6710,
+      "threshold": 0.55
+    },
+    "registration_date": "2026-10-22",
+    "is_active": false,
+    "notes": "Trained with class-weighted loss to penalize false negatives on scarce oil pixels."
+  },
+  {
+    "model_id": "unet_weighted_oversampled_v1",
+    "name": "U-Net Weighted + Oversampled",
+    "model_type": "segmentation",
+    "version": "1.0.0",
+    "architecture": "UNet (Weighted Loss + Scene Oversampling)",
+    "checkpoint_filename": "unet_weighted_oversampled_best.pth",
+    "preprocessing_profile_id": "deep_sar_png_v1",
+    "input_requirements": {
+      "channels": 1,
+      "format": "PNG"
+    },
+    "output_format": "binary_mask",
+    "metrics": {
+      "dice": 0.8120,
+      "iou": 0.6900,
+      "threshold": 0.55
+    },
+    "registration_date": "2026-10-28",
+    "is_active": false,
+    "notes": "Trained with weighted loss plus scene-balanced oversampling."
+  }
+]
