@@ -8,6 +8,7 @@ from app.storage.image_storage import image_storage
 from app.storage.prediction_storage import prediction_storage
 
 router = APIRouter(prefix="/api/v1/analysis", tags=["Analysis"])
+_running_analyses: set[str] = set()
 
 
 @router.post("/upload")
@@ -42,6 +43,9 @@ async def run_analysis_prediction(
     model_id: Optional[str] = Query(None, description="Segmentation model_id to run; defaults to the model chosen at upload"),
     preprocessing_profile_id: Optional[str] = Query(None, description="Preprocessing profile; defaults to the model's profile"),
 ):
+    if analysis_id in _running_analyses:
+        raise HTTPException(status_code=409, detail="This image is already being analyzed.")
+    _running_analyses.add(analysis_id)
     try:
         pred_res = await analysis_service.run_prediction(
             analysis_id=analysis_id,
@@ -56,6 +60,8 @@ async def run_analysis_prediction(
         raise HTTPException(status_code=404, detail=str(fnf))
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Inference execution failed: {exc}")
+    finally:
+        _running_analyses.discard(analysis_id)
 
 
 @router.get("")

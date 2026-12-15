@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Scan,
+  Navigation,
   BarChart3,
   GitCompare,
   Database,
@@ -20,6 +21,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed = false }) => {
   const navItems = [
     { label: 'Dashboard', path: '/', icon: LayoutDashboard },
     { label: 'SAR Analysis', path: '/analysis', icon: Scan },
+    { label: 'Oil Slick Drift', path: '/drift', icon: Navigation },
+    { label: 'Spill Tracking', path: '/tracking', icon: Navigation },
     { label: 'Model Performance', path: '/performance', icon: BarChart3 },
     { label: 'Oil vs Look-Alike', path: '/classification', icon: GitCompare },
     { label: 'Dataset Explorer', path: '/dataset', icon: Database },

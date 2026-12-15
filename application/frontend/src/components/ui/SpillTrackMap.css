@@ -1,0 +1,33 @@
+.spill-track-map.leaflet-container {
+  background: #10263b;
+}
+
+.spill-track-map .spill-chart-tiles {
+  filter: invert(0.9) hue-rotate(175deg) saturate(0.7) brightness(0.82);
+}
+
+.spill-track-map .spill-satellite-tiles {
+  filter: saturate(1.15) brightness(0.90);
+}
+
+.spill-track-map .spill-map-label {
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  background: #0c1827;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 9px;
+  box-shadow: 0 2px 8px #020617aa;
+}
+
+.spill-track-map .spill-map-label::before {
+  border-top-color: #64748b;
+}
+
+.spill-vector {
+  line-height: 1;
+  text-align: center;
+  font-weight: 900;
+  text-shadow: 0 0 4px #020617, 0 0 6px #020617;
+}

@@ -169,8 +169,6 @@ class DeepSARUNetAdapter(SegmentationAdapter):
         if not _TORCH_AVAILABLE or self._model is None:
             raise RuntimeError("DeepSARUNet is not loaded — ensure ENABLE_INFERENCE=true and torch is installed")
 
-        import torch
-
         # Accept (H, W), (H, W, 1), or (1, H, W)
         if image.ndim == 2:
             arr = image.astype(np.float32)
@@ -188,12 +186,39 @@ class DeepSARUNetAdapter(SegmentationAdapter):
         if arr.max() > 1.0:
             arr = arr / 255.0
 
-        # Shape: (1, 1, H, W)
+        if max(arr.shape) <= 1024:
+            return self._predict_patch(arr)
+
+        # Inference memory stays bounded even when the original scene is large.
+        tile_size, context = 512, 64
+        height, width = arr.shape
+        result = np.empty_like(arr)
+        for y in range(0, height, tile_size):
+            top, bottom = max(0, y - context), min(height, y + tile_size + context)
+            rows = min(tile_size, height - y)
+            for x in range(0, width, tile_size):
+                left, right = max(0, x - context), min(width, x + tile_size + context)
+                columns = min(tile_size, width - x)
+                patch = self._predict_patch(arr[top:bottom, left:right])
+                result[y:y + rows, x:x + columns] = patch[
+                    y - top:y - top + rows, x - left:x - left + columns
+                ]
+        return result
+
+    def _predict_patch(self, arr: np.ndarray) -> np.ndarray:
+        import torch
+
         tensor = torch.from_numpy(arr).unsqueeze(0).unsqueeze(0).to(self._device)
+        height, width = arr.shape
+        # Pad only the bottom and right so the original pixel grid stays aligned.
+        stride = 8 if isinstance(self._model, ClassicUNet) else 16
+        pad_height, pad_width = (-height) % stride, (-width) % stride
+        if pad_height or pad_width:
+            tensor = torch.nn.functional.pad(tensor, (0, pad_width, 0, pad_height), mode="replicate")
 
         with torch.no_grad():
             logits = self._model(tensor)  # (1, 1, H, W)
-            probs = torch.sigmoid(logits).squeeze().cpu().numpy()  # (H, W)
+            probs = torch.sigmoid(logits[0, 0, :height, :width]).cpu().numpy()
 
         return probs.astype(np.float32)
 

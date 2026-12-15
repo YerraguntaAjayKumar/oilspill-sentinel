@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Play, AlertTriangle, RefreshCw, Info, ServerCrash } from 'lucide-react';
 import { FileUpload } from '../components/ui/FileUpload';
 import { ImageViewer } from '../components/ui/ImageViewer';
@@ -57,6 +58,7 @@ export const AnalysisPage: React.FC = () => {
     setPredictionResult(null);
     setRegions([]);
     setAnalysisId(null);
+    setImageMeta(null);
     setIsUploading(true);
 
     try {
@@ -105,6 +107,7 @@ export const AnalysisPage: React.FC = () => {
     imageMeta?.width && imageMeta?.height
       ? { width: imageMeta.width, height: imageMeta.height }
       : null;
+  const isTiff = /\.tiff?$/i.test(imageMeta?.filename ?? '');
 
   return (
     <div className="space-y-6">
@@ -252,6 +255,11 @@ export const AnalysisPage: React.FC = () => {
 
           {predictionResult && (
             <div className="bg-bg-card border border-border-custom rounded-lg p-5 shadow-lg space-y-3">
+              {predictionResult.region_count > 0 && (
+                <Link to="/drift" className="inline-block text-sm text-accent-cyan underline">
+                  Estimate drift from a known location
+                </Link>
+              )}
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-text-secondary">
                   Stage 1 — Segmentation Telemetry
@@ -369,6 +377,7 @@ export const AnalysisPage: React.FC = () => {
                       <th className="text-right px-3 py-2">RF Prob</th>
                       <th className="text-left px-3 py-2">Class</th>
                       <th className="text-left px-3 py-2">BBox [x0,y0,x1,y1]</th>
+                      <th className="text-left px-3 py-2">Tracking</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -386,6 +395,16 @@ export const AnalysisPage: React.FC = () => {
                           </span>
                         </td>
                         <td className="px-3 py-2 text-text-secondary">[{r.bbox.join(', ')}]</td>
+                        <td className="px-3 py-2">
+                          {isTiff ? (
+                            <Link className="text-accent-cyan underline"
+                              to={'/tracking?analysis=' + encodeURIComponent(predictionResult?.analysis_id ?? '') + '&region=' + r.region_id}>
+                              Live track this spill
+                            </Link>
+                          ) : (
+                            <span className="text-text-secondary">GeoTIFF required</span>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

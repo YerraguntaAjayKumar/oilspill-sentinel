@@ -165,8 +165,9 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                 Drag and drop Sentinel-1 SAR image, or <span className="text-accent-cyan">browse files</span>
               </p>
               <p className="text-xs text-text-secondary">
-                Supported formats: GeoTIFF (.tif, .tiff), PNG, JPEG (up to {maxSizeMB} MB)
+                PNG, JPEG, or TIFF for analysis (up to {maxSizeMB} MB)
               </p>
+              <p className="text-xs text-text-secondary">Use the original georeferenced GeoTIFF to enable map tracking.</p>
             </div>
           </div>
         )}
@@ -179,7 +180,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         className="w-full flex items-center justify-center space-x-2 py-2 px-4 rounded-lg border border-border-custom bg-bg-card/40 hover:border-accent-cyan hover:bg-cyan-950/20 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-mono text-text-primary transition-all"
       >
         <ClipboardPaste className="w-4 h-4 text-accent-cyan" />
-        <span>Paste image from clipboard</span>
+        <span>Paste as PNG for analysis</span>
         <span className="text-text-secondary/70">(or press Ctrl+V)</span>
       </button>
 

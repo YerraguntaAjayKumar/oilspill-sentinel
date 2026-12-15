@@ -178,8 +178,10 @@ def preprocess_for_inference(path: str, profile_id: str) -> np.ndarray:
     if fmt == "png":
         if not _PILLOW_AVAILABLE:
             raise RuntimeError("Pillow not installed")
-        img = Image.open(path).convert("L")
-        arr = np.array(img, dtype=np.float32)  # (H, W)
+        with Image.open(path) as source:
+            if source.format == "TIFF" and source.mode != "L":
+                raise ValueError("Deep-SAR requires a single-band, 8-bit TIFF. Prepare this TIFF before analysis.")
+            arr = np.array(source.convert("L"), dtype=np.float32)  # (H, W)
     elif fmt == "tiff":
         if not _RASTERIO_AVAILABLE:
             raise RuntimeError("rasterio not installed")

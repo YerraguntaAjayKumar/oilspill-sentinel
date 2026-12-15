@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 import uuid
 import numpy as np
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import Settings
 from app.database.repositories.analysis_repository import analysis_repo
@@ -193,7 +194,7 @@ class AnalysisService:
 
         # --- Stage 1: preprocessing ---
         try:
-            processed_image = preprocess_for_inference(image_path, effective_profile_id)
+            processed_image = await run_in_threadpool(preprocess_for_inference, image_path, effective_profile_id)
         except Exception as exc:
             logger.warning("Preprocessing failed: %s", exc)
             await self._repo.update(
@@ -210,7 +211,8 @@ class AnalysisService:
 
         # --- Stage 1: segmentation ---
         self._set_progress(analysis_id, "segmentation", AnalysisStatus.PROCESSING)
-        seg_res = inference_engine.run_segmentation(
+        seg_res = await run_in_threadpool(
+            inference_engine.run_segmentation,
             model_id=effective_model_id,
             image=processed_image,
             threshold=threshold,
@@ -221,13 +223,14 @@ class AnalysisService:
         binary_mask = seg_res["binary_mask"]
 
         # Persist probability map, binary mask, and overlay visualisations.
-        prob_filename = prediction_storage.save_probability_map(analysis_id, prob_map)
-        mask_filename = prediction_storage.save_mask(analysis_id, binary_mask)
-        prediction_storage.save_overlay(analysis_id, feature_image, binary_mask)
+        prob_filename = await run_in_threadpool(prediction_storage.save_probability_map, analysis_id, prob_map)
+        mask_filename = await run_in_threadpool(prediction_storage.save_mask, analysis_id, binary_mask)
+        await run_in_threadpool(prediction_storage.save_overlay, analysis_id, feature_image, binary_mask)
 
         # --- Stage 2: candidate regions + Random Forest classification ---
         self._set_progress(analysis_id, "candidate_extraction", AnalysisStatus.PROCESSING)
-        raw_regions = extract_candidate_regions(
+        raw_regions = await run_in_threadpool(
+            extract_candidate_regions,
             binary_mask=binary_mask,
             image=feature_image,
             probability_map=prob_map,
@@ -239,8 +242,8 @@ class AnalysisService:
         stage2_checkpoint = stage2_model.checkpoint_filename if stage2_model else None
 
         self._set_progress(analysis_id, "classification", AnalysisStatus.PROCESSING)
-        region_results, classification_available = self._classify_regions(
-            raw_regions, stage2_model_id, stage2_checkpoint
+        region_results, classification_available = await run_in_threadpool(
+            self._classify_regions, raw_regions, stage2_model_id, stage2_checkpoint
         )
 
         oil_regions = sum(1 for r in region_results if r.classification_label == "oil")
@@ -286,6 +289,9 @@ class AnalysisService:
                 "oil_region_count": oil_regions,
                 "lookalike_region_count": lookalike_regions,
                 "stage2_model_id": stage2_model_id,
+                "segmentation_mode": (
+                    "demo" if seg_res["adapter_metadata"].get("mode") == "demonstration" else "live"
+                ),
                 "error_message": None,
             },
         )

@@ -135,3 +135,17 @@ pytest tests/ -v
 cd application/frontend
 pnpm run build
 ```
+
+## Spill tracking and forecast methodology
+
+SAR Analysis uses the original GeoTIFF grid and the actual connected component from the segmentation mask. A track records the source filename, model, threshold, boundary, georeferenced area and observation time. Zoned `SENSING_START`, `ACQUISITION_DATETIME` and `ACQUISITION_TIME` tags can supply the acquisition timestamp. Otherwise the reviewer supplies it. Pixel-only images remain usable for detection.
+
+The tracking worker saves forecast snapshots in the existing MongoDB `spill_tracks` collection. `GET /api/v1/tracking/{track_id}/forecast?target_at=<ISO 8601>` validates the requested time, reuses an hourly snapshot when fresh, and otherwise retrieves source fields. The payload includes the selected and current estimates, covered trajectory, timestamped input fields, provider endpoints, warnings and shoreline screening results. The demo endpoint uses the historical geometry and an explicitly simulated start with real model fields.
+
+The transport model starts three centroid trajectories from the selected component. It converts the meteorological wind-from and ocean current-toward angles into east and north components, interpolates those components between hourly samples where both hours are available, and steps each position on a sphere using the midpoint velocity. The final supported hour uses the available hourly vector up to the next hour boundary. The run ends at a missing interval or 72 hours after acquisition. Weather and marine samples come from the provider grid cells nearest the original centroid, so this model assumes the fields are spatially uniform across the simulated region.
+
+The scenarios use 1%, 3%, and 5% windage. The central trajectory uses 3%. The map translates the observed polygon to each scenario position and shows the extent spanned by those scenarios. The chart shows the range of displacement across the same scenarios. These ranges describe windage sensitivity. They have no calibrated probability interpretation. There is no oil-type or weathering model, and wave height and sea-surface temperature are contextual readings. The marine provider's combined current field already includes wave-related transport, so no separate wave velocity is added.
+
+Coastal screening uses a pinned Natural Earth v5.1.2 public-domain 1:50m coastline. It computes the approximate distance from sampled scenario centroids to nearby shoreline segments, with the closest point and its forecast time. This coarse screening provides proximity only. Coastline crossings, beaching, arrival times, and contamination require additional spatial data and validation.
+
+Changes are scoped to the tracking API, forecast and georeferencing services, coastline screening, the tracking page, map and forecast chart, and their regression tests. The coastline file is bundled as data. No runtime package was added in this enhancement. Verification uses the backend pytest suite, the frontend production build, and the local live-data demonstration.

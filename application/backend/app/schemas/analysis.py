@@ -41,6 +41,7 @@ class AnalysisRecord(BaseModel):
     oil_region_count: Optional[int] = None
     lookalike_region_count: Optional[int] = None
     stage2_model_id: Optional[str] = None
+    segmentation_mode: Optional[str] = None
     error_message: Optional[str] = None
     notes: str = ""
 

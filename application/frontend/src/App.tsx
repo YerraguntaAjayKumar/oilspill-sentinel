@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppShell } from './components/layout/AppShell';
 import { DashboardPage } from './pages/DashboardPage';
 import { AnalysisPage } from './pages/AnalysisPage';
+import { DriftPage } from './pages/DriftPage';
+import { TrackingPage } from './pages/TrackingPage';
 import { ModelPerformancePage } from './pages/ModelPerformancePage';
 import { OilVsLookalikePage } from './pages/OilVsLookalikePage';
 import { DatasetExplorerPage } from './pages/DatasetExplorerPage';
@@ -28,6 +30,8 @@ export const App: React.FC = () => {
           <Route path="/" element={<AppShell />}>
             <Route index element={<DashboardPage />} />
             <Route path="analysis" element={<AnalysisPage />} />
+            <Route path="drift" element={<DriftPage />} />
+            <Route path="tracking" element={<TrackingPage />} />
             <Route path="performance" element={<ModelPerformancePage />} />
             <Route path="classification" element={<OilVsLookalikePage />} />
             <Route path="dataset" element={<DatasetExplorerPage />} />

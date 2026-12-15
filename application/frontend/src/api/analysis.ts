@@ -34,7 +34,7 @@ export const runPrediction = async (
   const params: Record<string, string | number> = { threshold };
   if (modelId) params.model_id = modelId;
   if (preprocessingProfileId) params.preprocessing_profile_id = preprocessingProfileId;
-  const res = await apiClient.post(`/api/v1/analysis/${analysisId}/predict`, null, { params });
+  const res = await apiClient.post(`/api/v1/analysis/${analysisId}/predict`, null, { params, timeout: 300_000 });
   return res.data;
 };
 

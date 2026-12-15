@@ -1,188 +1,62 @@
 # OceanSentinel
 
-**Satellite-powered oil spill detection, analysis, drift tracking, and vessel correlation.**
+OceanSentinel uses Sentinel-1 SAR imagery to detect suspected oil slicks, map their boundaries, and estimate where they could drift. It was developed for Smart India Hackathon 2026, problem statement SIH26143.
 
-OceanSentinel is a long-term research and development project focused on detecting potential oil spills from satellite SAR imagery and progressively connecting those detections with spill geometry, ocean dynamics, and AIS vessel data.
+## What the app does
 
-## Project Pipeline
+1. **Detect.** Deep-SAR U-Net assigns each pixel a score. A configurable threshold produces a candidate mask. Random Forest classifies connected regions using shape and radar contrast features.
+2. **Map.** For a compatible GeoTIFF, the backend converts a selected candidate into a geographic polygon and calculates its centroid and area.
+3. **Track.** Save the case with its satellite acquisition time. The backend fetches hourly wind and ocean data from Open-Meteo and estimates drift. The map distinguishes the satellite-derived boundary from modelled positions, shows playback and windage scenarios, and reports proximity to mapped shorelines.
 
-```text
-Sentinel-1 SAR
-      ↓
-Oil Spill Segmentation
-      ↓
-Spill Geometry Analysis
-      ↓
-Look-Alike Filtering
-      ↓
-Ocean Drift / Hindcasting
-      ↓
-Probable Spill Origin
-      ↓
-Historical AIS Correlation
-      ↓
-Candidate Vessel Ranking
+The UI displays the original U-Net mask and coverage alongside the region-level Random Forest results. Candidate coverage is the fraction of image pixels flagged at the selected threshold. Deep-SAR can over-detect on external scenes, so review the mask and candidate regions before tracking.
+
+## Run locally on Windows
+
+Start MongoDB locally for persistent tracking, or configure `MONGO_URI` in the backend environment. The analysis API can use an in-memory store when MongoDB is unavailable.
+
+**Backend** (PowerShell, from the repository root)
+
+```powershell
+cd application/backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+$env:ENABLE_INFERENCE = 'true'
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The system is designed to **rank and correlate potential vessels based on available evidence**, rather than make a definitive legal attribution of responsibility.
+**Frontend** (separate PowerShell terminal, from the repository root)
 
-## Current Status
-
-### Phase 1 — Oil Spill Segmentation ✅
-
-A U-Net semantic segmentation model has been trained on the Sentinel-1 subset of the Deep-SAR Oil Spill dataset.
-
-**Dataset**
-
-* 4,193 Sentinel-1 patches
-* 3,354 training images
-* 839 validation images
-* 256 × 256 pixels
-* Single-channel Sentinel-1 VV SAR imagery
-* Binary oil-spill masks
-
-**Model**
-
-* U-Net
-* PyTorch
-* BCE + Dice loss
-* Adam optimizer
-* Learning rate: `0.001`
-* Batch size: `16`
-* 10 training epochs
-* Inference threshold: `0.60`
-
-### Validation Performance
-
-| Metric    |      Score |
-| --------- | ---------: |
-| Dice      | **83.87%** |
-| IoU       | **72.23%** |
-| Precision | **80.93%** |
-| Recall    | **87.04%** |
-
-The model produces potential oil-spill masks that are subsequently analyzed using connected-component and geometric features.
-
-## Phase 2 — Spill Geometry ✅
-
-The segmentation output is converted into connected regions and analyzed using features such as:
-
-* Area
-* Width and height
-* Aspect ratio
-* Perimeter
-* Compactness
-* Centroid
-* Boundary contact
-* SAR intensity statistics
-* Local/background contrast
-
-The current geometry pipeline operates in **pixel space** because the present 256 × 256 dataset patches do not retain the original geospatial coordinates.
-
-## Phase 3 — Look-Alike Filtering 🚧
-
-Dark regions in SAR imagery are not necessarily oil. Potential look-alikes can include other ocean and atmospheric phenomena.
-
-The next stage will investigate labeled look-alike examples and develop a classifier using segmentation, geometry, SAR intensity, and texture features.
-
-Possible approaches include:
-
-* Random Forest
-* XGBoost
-* Feature-based classification
-* Image-based classification
-
-## Phase 4 — Ocean Drift Modeling 🔜
-
-Future development will incorporate ocean currents and wind information to estimate how an observed spill could have moved through the water.
-
-```text
-Observed Spill
-      ↓
-Current + Wind Data
-      ↓
-Backward / Forward Drift Simulation
-      ↓
-Probable Origin Region
+```powershell
+cd application/frontend
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
-## Phase 5 — AIS Vessel Correlation 🔜
+Open [SAR Analysis](http://localhost:5173/analysis). The backend serves [API documentation](http://localhost:8000/docs) and a [health endpoint](http://localhost:8000/health).
 
-The estimated spill origin and time window will be correlated with historical AIS vessel tracks.
+## Analyze and track a scene
 
-Candidate vessels can then be ranked using factors such as:
+1. In **SAR Analysis**, select an image and run Deep-SAR. Inspect the original image, probability map, mask, and region classifications. The default threshold is `0.60`.
+2. For tracking, upload a single-band, 8-bit SAR GeoTIFF with a valid CRS and affine transform. PNG and JPEG support pixel-level detection. Use the original TIFF file for georeferencing.
+3. Select **Live track this spill** beside a candidate. Review the mapped boundary and save it with the verified acquisition time. A supported timestamp in the GeoTIFF metadata can supply this time.
+4. In **Spill Tracking**, choose **Now** or a forecast date within available environmental coverage. Use playback to inspect the estimate. For historical imagery, **Show demo with live ocean data** uses a clearly labelled simulated start time.
 
-* Distance from probable origin
-* Temporal proximity
-* Track intersection
-* Vessel trajectory
-* Estimated drift direction
-* Other available contextual evidence
+## Models and project layout
 
-## Technology Stack
+| Path | Purpose |
+| --- | --- |
+| `models/unet_deep_sar_sentinel_best.pth` | Active Deep-SAR segmentation checkpoint. The original validation reported Dice 0.8387 and IoU 0.7223. |
+| `models/oil_spill_random_forest.joblib` | Region-level oil versus look-alike classifier. |
+| `application/frontend/` | React, TypeScript, Vite, Tailwind CSS, Leaflet, and Recharts. |
+| `application/backend/` | FastAPI, PyTorch, scikit-learn, Rasterio, and MongoDB integration. |
+| `src/data_pipeline/`, `scripts/data_pipeline/`, `scripts/training/` | Research pipeline for a separate two-channel U-Net. It is at the dry-run stage. |
 
-* Python
-* PyTorch
-* U-Net
-* Sentinel-1 SAR
-* NumPy
-* SciPy
-* OpenCV / image processing
-* Pandas
-* Geospatial analysis
-* AIS data
-* Ocean-current and wind data
+The drift model integrates time-varying surface currents and wind sampled near the observed slick. Forecasts are limited to 72 hours from the observation and end at missing coverage. The shaded envelope shows sensitivity to windage assumptions. Shoreline screening reports proximity only. AIS correlation and backward source reconstruction are planned.
 
-## Repository Structure
+## Checks and further reading
 
-```text
-OceanSentinel/
-├── data/
-│   ├── raw/
-│   └── processed/
-├── docs/
-├── models/
-├── notebooks/
-├── results/
-├── scripts/
-├── src/
-├── .gitignore
-└── README.md
-```
-
-Datasets, virtual environments, generated results, and large archives are intentionally excluded from version control.
-
-## Models
-
-The repository currently contains trained U-Net checkpoints from different experiments.
-
-The main model for the current Deep-SAR Sentinel-1 experiment is:
-
-```text
-models/
-└── unet_deep_sar_sentinel_best.pth
-```
-
-## Long-Term Vision
-
-OceanSentinel aims to evolve from a satellite image segmentation system into an end-to-end marine intelligence pipeline:
-
-```text
-Satellite Observation
-        ↓
-AI Detection
-        ↓
-Spill Characterization
-        ↓
-Look-Alike Rejection
-        ↓
-Drift Reconstruction
-        ↓
-Origin Estimation
-        ↓
-AIS Correlation
-        ↓
-Vessel Candidate Ranking
-```
-
-The project is being developed incrementally, with each stage independently evaluated before being integrated into the larger system.
+- Backend, from `application/backend`: `.\.venv\Scripts\python.exe -m pytest tests -q`
+- Frontend, from `application/frontend`: `pnpm run build`
+- [Application architecture and drift methodology](application/README.md)

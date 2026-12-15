@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import asyncio
 import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,10 +15,13 @@ from app.api import (
     models_router,
 )
 from app.core.config import Settings
+from app.api.drift import router as drift_router
+from app.api.tracking import router as tracking_router
 from app.core.logging import setup_logging
 from app.database.connection import db
 from app.services.experiment_service import experiment_service
 from app.services.model_registry_service import model_registry_service
+from app.services.tracking_forecast import refresh_tracking
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -35,11 +39,14 @@ async def lifespan(app: FastAPI):
     seeded_exps = await experiment_service.seed_initial_experiments()
     logger.info("Startup complete. Seeded %d models and %d experiments.", seeded_models, seeded_exps)
 
-    yield
-
-    # Shutdown sequence
-    logger.info("Shutting down SAR Sentinel API...")
-    await db.disconnect()
+    tracking_worker = asyncio.create_task(refresh_tracking())
+    try:
+        yield
+    finally:
+        tracking_worker.cancel()
+        await asyncio.gather(tracking_worker, return_exceptions=True)
+        logger.info("Shutting down SAR Sentinel API...")
+        await db.disconnect()
     logger.info("Shutdown complete.")
 
 
@@ -65,6 +72,8 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(dashboard_router)
 app.include_router(analysis_router)
+app.include_router(drift_router)
+app.include_router(tracking_router)
 app.include_router(datasets_router)
 app.include_router(models_router)
 app.include_router(experiments_router)
